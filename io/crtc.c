@@ -22,6 +22,7 @@ static void IOOUTCALL crtc_o7c(UINT port, REG8 dat) {
 	if (grcg.chip) {
 		grcg.modereg = (UINT8)dat;
 		grcg.counter = 0;
+		epsonio.grcg8 = ((epsonio.grph256) && ((dat & 0xa0) == 0xa0)) ? 1 : 0;
 		vramop.operate &= ~(3 << VOPBIT_GRCG);
 		vramop.operate |= ((dat & 0xc0) >> (6 - VOPBIT_GRCG));
 		if (grcg.chip >= 2) {
@@ -39,6 +40,9 @@ static void IOOUTCALL crtc_o7e(UINT port, REG8 dat) {
 	cnt = grcg.counter;
 	grcg.tile[cnt].b[0] = (UINT8)dat;
 	grcg.tile[cnt].b[1] = (UINT8)dat;
+	if (epsonio.grcg8) {
+		epsonio.tile8[((gdcs.access & 1) << 2) + cnt] = (UINT8)dat;
+	}
 	grcg.counter = (cnt + 1) & 3;
 	(void)port;
 }
@@ -78,6 +82,7 @@ void crtc_biosreset(void) {
 	gdcs.textdisp |= GDCSCRN_ALLDRAW;
 
 	grcg.modereg = 0;
+	epsonio.grcg8 = 0;
 	grcg.counter = 0;
 	vramop.operate &= ~(3 << VOPBIT_GRCG);
 	grcg.gdcwithgrcg = 0;

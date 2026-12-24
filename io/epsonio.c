@@ -62,9 +62,22 @@ static void IOOUTCALL epsonio_o043f(UINT port, REG8 dat) {
 	(void)port;
 }
 
+static void IOOUTCALL epsonio_oc06(UINT port, REG8 dat) {
+
+	epsonio.port0c06 = (UINT8)dat;
+	(void)port;
+}
+
+static void IOOUTCALL epsonio_oc05(UINT port, REG8 dat) {
+
+	CPU_A20EN(dat & 1);
+	(void)port;
+}
+
 static void IOOUTCALL epsonio_oc07(UINT port, REG8 dat) {
 
 	TRACEOUT(("EPSON ROM MODE - %.2x", dat));
+	epsonio.port0c07 = (UINT8)dat;
 
 	switch(dat) {
 		case 0x2a:	// 0010|1010
@@ -106,11 +119,55 @@ static REG8 IOINPCALL epsonio_ic13(UINT port) {
 }
 
 
+// ---- 386M 256 colors
+
+static void epsonio_set256(UINT8 on) {
+
+	if (epsonio.grph256 != on) {
+		epsonio.grph256 = on;
+		epsonio.grcg8 = 0;
+		gdcs.palchange = GDCSCRN_REDRAW;
+		gdcs.grphdisp |= GDCSCRN_ALLDRAW2;
+	}
+}
+
+void epsonio_gdcmode(REG8 dat) {
+
+	switch(dat) {
+		case 0x00:
+		case 0x01:
+			epsonio_set256(0);
+			break;
+
+#if defined(SUPPORT_PC9821)
+		case 0x02:
+			if ((epsonio.port0c06 == 0xd8) && (epsonio.port0c07 == 0xd8)) {
+				epsonio_set256(1);
+			}
+			break;
+#endif
+	}
+}
+
+void epsonio_setpal256(int color, REG8 dat) {
+
+	epsonio.pal256[((gdc.palnum & 0xff) * 4) + color] =
+								(UINT8)(((dat & 0x0f) << 4) | ((dat >> 4) & 0x0f));
+	gdcs.palchange = GDCSCRN_REDRAW;
+}
+
+
 // ---- I/F
 
 void epsonio_reset(const NP2CFG *pConfig) {
 
 	epsonio.cpumode = 'R';
+	epsonio.port0c06 = 0;
+	epsonio.port0c07 = 0;
+	epsonio.grph256 = 0;
+	epsonio.grcg8 = 0;
+	ZeroMemory(epsonio.tile8, sizeof(epsonio.tile8));
+	ZeroMemory(epsonio.pal256, sizeof(epsonio.pal256));
 
 	(void)pConfig;
 }
@@ -120,6 +177,10 @@ void epsonio_bind(void) {
 	if (pccore.model & PCMODEL_EPSON) {
 		iocore_attachout(0x043d, epsonio_o043d);
 		iocore_attachout(0x043f, epsonio_o043f);
+		iocore_attachout(0x0c05, epsonio_oc05);
+		if (pccore.epson256) {
+			iocore_attachout(0x0c06, epsonio_oc06);
+		}
 		iocore_attachout(0x0c07, epsonio_oc07);
 		iocore_attachinp(0x0c03, epsonio_ic03);
 		iocore_attachinp(0x0c13, epsonio_ic13);

@@ -45,7 +45,7 @@
 
 #define CPU_isEI		(CPU_FLAG & I_FLAG)
 #define CPU_isDI		(!CPU_isEI)
-#define	CPU_A20EN(en)		{CPU_ADRSMASK = (en)?0xffffffff:0x000fffff;tlb_flush_all();}
+#define	CPU_A20EN(en)		ia32a20enable(en)
 
 #define CPU_INITIALIZE()		i386c_initialize()
 #define	CPU_DEINITIALIZE()

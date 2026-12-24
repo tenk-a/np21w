@@ -524,6 +524,10 @@ extern sigjmp_buf	exec_1step_jmpbuf;
 #define	CPU_80386_MODEL				0	/* 80386 */
 #define	CPU_80386_STEPPING			8
 
+#define	CPU_80386SX_FAMILY			3
+#define	CPU_80386SX_MODEL			2	/* 80386SX (24-bit address, 16-bit bus) */
+#define	CPU_80386SX_STEPPING		8
+
 #define	CPU_80286_FAMILY			2
 #define	CPU_80286_MODEL				1	/* 80286 */
 #define	CPU_80286_STEPPING			1
@@ -836,8 +840,8 @@ extern sigjmp_buf	exec_1step_jmpbuf;
 #define	CPU_EFLAGS_MASK_PENTIUM			(0)
 #define	CPU_EFLAGS_MASK_I486DX			(0)
 #define	CPU_EFLAGS_MASK_I486SX			(0)
-#define	CPU_EFLAGS_MASK_80386			((1 << 18))
-#define	CPU_EFLAGS_MASK_80286			((1 << 18))
+#define	CPU_EFLAGS_MASK_80386			((1 << 18) | (1 << 21))
+#define	CPU_EFLAGS_MASK_80286			((1 << 18) | (1 << 21))
 
 #define	CPU_EFLAGS_MASK_AMD_K10_PHENOM		(0)
 #define	CPU_EFLAGS_MASK_AMD_K8_ATHLON_64X2	(0)
@@ -862,6 +866,7 @@ extern sigjmp_buf	exec_1step_jmpbuf;
 #define	CPU_BRAND_STRING_I486DX				"Intel(R) i486DX Processor "
 #define	CPU_BRAND_STRING_I486SX				"Intel(R) i486SX Processor "
 #define	CPU_BRAND_STRING_80386				"Intel(R) 80386 Processor "
+#define	CPU_BRAND_STRING_80386SX			"Intel(R) 80386SX Processor "
 #define	CPU_BRAND_STRING_80286				"Intel(R) 80286 Processor "
 #define	CPU_BRAND_STRING_AMD_K10_PHENOM		"AMD Phenom(tm) Processor "
 #define	CPU_BRAND_STRING_AMD_K8_ATHLON_64X2	"AMD Athlon(tm) 64 Processor "

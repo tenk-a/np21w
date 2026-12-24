@@ -569,6 +569,9 @@ static void IOOUTCALL gdc_o6a(UINT port, REG8 dat) {
 
 	REG8	bit;
 
+	if (pccore.epson256) {
+		epsonio_gdcmode(dat);
+	}
 	if (!(dat & 0xf8)) {
 		bit = (dat >> 1) & 3;
 		dat &= 1;
@@ -603,13 +606,13 @@ static void IOOUTCALL gdc_o6a(UINT port, REG8 dat) {
 #if defined(SUPPORT_PC9821)
 #if defined(SUPPORT_CRT31KHZ)
 			case 0x20:
-				if (gdc.mode2 & 0x08) {
+				if ((gdc.mode2 & 0x08) && (!pccore.epson256)) {
 					gdc_analogext(FALSE);
 				}
 				break;
 
 			case 0x21:
-				if (gdc.mode2 & 0x08) {
+				if ((gdc.mode2 & 0x08) && (!pccore.epson256)) {
 					gdc_analogext(TRUE);
 				}
 				break;
@@ -881,6 +884,10 @@ static REG8 IOINPCALL gdc_ia6(UINT port) {
 
 static void IOOUTCALL gdc_oa8(UINT port, REG8 dat) {
 
+	if (epsonio.grph256) {
+		gdc.palnum = dat;
+		return;
+	}
 	if (gdc.analog & ((1 << GDCANALOG_256) + (1 << GDCANALOG_16))) {
 		gdc.palnum = dat;
 	}
@@ -892,6 +899,10 @@ static void IOOUTCALL gdc_oa8(UINT port, REG8 dat) {
 
 static void IOOUTCALL gdc_oaa(UINT port, REG8 dat) {
 
+	if (epsonio.grph256) {
+		epsonio_setpal256(0, dat);
+		return;
+	}
 #if defined(SUPPORT_PC9821)
 	if (gdc.analog & (1 << GDCANALOG_256)) {
 		gdcs.palchange = GDCSCRN_REDRAW;
@@ -913,6 +924,10 @@ static void IOOUTCALL gdc_oaa(UINT port, REG8 dat) {
 
 static void IOOUTCALL gdc_oac(UINT port, REG8 dat) {
 
+	if (epsonio.grph256) {
+		epsonio_setpal256(1, dat);
+		return;
+	}
 #if defined(SUPPORT_PC9821)
 	if (gdc.analog & (1 << GDCANALOG_256)) {
 		gdcs.palchange = GDCSCRN_REDRAW;
@@ -934,6 +949,10 @@ static void IOOUTCALL gdc_oac(UINT port, REG8 dat) {
 
 static void IOOUTCALL gdc_oae(UINT port, REG8 dat) {
 
+	if (epsonio.grph256) {
+		epsonio_setpal256(2, dat);
+		return;
+	}
 #if defined(SUPPORT_PC9821)
 	if (gdc.analog & (1 << GDCANALOG_256)) {
 		gdcs.palchange = GDCSCRN_REDRAW;

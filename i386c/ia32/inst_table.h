@@ -53,6 +53,8 @@ extern void (*insttable_3byteF20F38_16[256])(void);
 void insttable_set_movsp_irq_delay(UINT8 enable);
 #endif
 
+void insttable_setcpulevel(void);
+
 /*
  * for group
  */

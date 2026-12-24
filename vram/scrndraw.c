@@ -167,7 +167,7 @@ const SDRAWFN	*sdrawfn;
 		goto sddr_exit1;
 	}
 #if defined(SUPPORT_PC9821)
-	if (gdc.analog & 2) {
+	if ((gdc.analog & 2) || (epsonio.grph256)) {
 		sdrawfn = sdraw_getproctblex(surf);
 	}
 	else
@@ -181,7 +181,7 @@ const SDRAWFN	*sdrawfn;
 	if (gdc.mode1 & 0x80) {						// ver0.28
 		if (gdcs.grphdisp & GDCSCRN_ENABLE) {
 #if defined(SUPPORT_PC9821)
-			if ((gdc.analog & 6) == 6) {
+			if (((gdc.analog & 6) == 6) || (epsonio.grph256)) {
 				bit |= 0x01;
 			}
 			else
@@ -205,7 +205,7 @@ const SDRAWFN	*sdrawfn;
 	height = surf->height;
 	do {
 #if defined(SUPPORT_PC9821)
-		if (gdc.analog & 2) {
+		if ((gdc.analog & 2) || (epsonio.grph256)) {
 			break;
 		}
 #endif
@@ -257,7 +257,8 @@ const SDRAWFN	*sdrawfn;
 	sdraw.y = 0;
 	sdraw.xalign = surf->xalign;
 	sdraw.yalign = surf->yalign;
-	if (((gdc.analog & 3) != 1) || (palevent.events >= PALEVENTMAX)) {
+	if (((gdc.analog & 3) != 1) || (palevent.events >= PALEVENTMAX) ||
+		(epsonio.grph256)) {
 		(*(*sdrawfn))(&sdraw, height);
 	}
 	else {

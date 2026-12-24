@@ -15,7 +15,7 @@
 #include "common/strres.h"
 #include "hostdrv.h"
 #if defined(SUPPORT_HOSTDRVNT)
-#include "hostdrvNT.h"
+#include "hostdrvnt.h"
 #endif
 #if defined(SUPPORT_HOSTDRV9X)
 #include "hostdrv9x.h"

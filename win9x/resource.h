@@ -80,6 +80,8 @@
 #define IDC_MODELVX                     11105
 #define IDC_MODELEPSON                  11106
 #define IDC_MODEL21                     11107
+#define IDC_MODEL386M                   11108
+#define IDC_MODEL486P                   11190
 #define IDC_CPU_TYPE                    11109
 #define IDC_SOUND_BUFFER                11110
 #define IDC_ALLOWRESIZE                 11111
@@ -619,6 +621,7 @@
 #define IDS_CPU_AMD_K10_PHENOM          32043
 #define IDS_CPU_80286					32040
 #define IDS_CPU_80386                   32041
+#define IDS_CPU_80386SX                 32060
 #define IDS_CPU_NEKOPRO                 32049
 #define IDS_RENDERER_DIRECTDRAW         32100
 #define IDS_RENDERER_DIRECT3D           32101

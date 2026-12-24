@@ -114,6 +114,8 @@ const OEMCHAR np2version[] = OEMTEXT(NP2VER_CORE);
 
 #if defined(_WIN32_WCE)
 #define	PCBASEMULTIPLE	2
+#elif defined(BUILD_386M)
+#define	PCBASEMULTIPLE	8
 #else
 #define	PCBASEMULTIPLE	20
 #endif
@@ -133,10 +135,18 @@ const OEMCHAR np2version[] = OEMTEXT(NP2VER_CORE);
 				0xD8,
 #endif
 
+#if defined(BUILD_386M)
+				OEMTEXT("PC-386M"), PCBASECLOCK20, PCBASEMULTIPLE, 1,
+#else
 				OEMTEXT("VX"), PCBASECLOCK25, PCBASEMULTIPLE, 1,
+#endif
 				{0x48, 0x05, 0x04, 0x00, 0x01, 0x00, 0x00, 0x6e},
 				1, 13, 2, 1, 0x000000, 0xffffff,
+#if defined(BUILD_386M)
+				44100, 150, SOUNDID_PC_9801_26K, 0,
+#else
 				44100, 150, 4, 0,
+#endif
 				{0, 0, 0}, 0xd1, 0x7f, 0xd1, 0, 0, 1, 
 				
 				0x0188, 0x80, 3, 12, 12, 0xff, 0, // 118
@@ -207,7 +217,11 @@ const OEMCHAR np2version[] = OEMTEXT(NP2VER_CORE);
 				0, 0xff00, 
 				0, 0, 0,
 				1,
+#if defined(CPUCORE_IA32) && defined(BUILD_386M)
+				CPU_VENDOR_INTEL, CPU_80386SX_FAMILY, CPU_80386SX_MODEL, CPU_80386SX_STEPPING, CPU_FEATURES_80386, CPU_FEATURES_EX_80386, CPU_BRAND_STRING_80386SX, OEMTEXT(""), OEMTEXT(""), CPU_BRAND_ID_80386, CPU_FEATURES_ECX_80386, CPU_FEATURES_EX_ECX_80386, CPU_EFLAGS_MASK_80386,
+#else
 				CPU_VENDOR, CPU_FAMILY, CPU_MODEL, CPU_STEPPING, CPU_FEATURES, CPU_FEATURES_EX, CPU_BRAND_STRING, OEMTEXT(""), OEMTEXT(""), CPU_BRAND_ID_AUTO, CPU_FEATURES_ECX, CPU_EFLAGS_MASK, CPU_FEATURES_EX_ECX,
+#endif
 				FPU_TYPE_SOFTFLOAT,
 #if defined(SUPPORT_FAST_MEMORYCHECK)
 				1,
@@ -272,9 +286,23 @@ const OEMCHAR	*p;
 
 // ----
 
+UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple)
+{
+	if (!milstr_cmp(model, str_PC386M))
+	{
+		return (multiple >= 8) ? 8 : (multiple >= 5) ? 5 : 3;
+	}
+	if (!milstr_cmp(model, str_PC486P))
+	{
+		return (multiple >= 10) ? 10 : (multiple >= 4) ? 4 : 2;
+	}
+	return multiple;
+}
+
 static void pccore_set(const NP2CFG *pConfig)
 {
 	UINT8	model;
+	UINT8	epsonmdl;
 	UINT32	multiple;
 #if defined(SUPPORT_LARGE_MEMORY)
 	UINT16	extsize;
@@ -283,14 +311,28 @@ static void pccore_set(const NP2CFG *pConfig)
 #endif
 
 	ZeroMemory(&pccore, sizeof(pccore));
+#if defined(CPUCORE_IA32)
+	pccore.cpusx = (i386cpuid.cpu_family == CPU_80386SX_FAMILY && i386cpuid.cpu_model == CPU_80386SX_MODEL) ? 1 : 0;
+#endif
 	model = PCMODEL_VX;
+	epsonmdl = EPSONMDL_NONE;
 	if (!milstr_cmp(pConfig->model, str_VM)) {
 		model = PCMODEL_VM;
 	}
 	else if (!milstr_cmp(pConfig->model, str_EPSON)) {
 		model = PCMODEL_EPSON | PCMODEL_VM;
 	}
+	else if (!milstr_cmp(pConfig->model, str_PC386M)) {
+		model = PCMODEL_EPSON | PCMODEL_VM;
+		epsonmdl = EPSONMDL_386M;
+	}
+	else if (!milstr_cmp(pConfig->model, str_PC486P)) {
+		model = PCMODEL_EPSON | PCMODEL_VM;
+		epsonmdl = EPSONMDL_486P;
+	}
 	pccore.model = model;
+	pccore.epsonmdl = epsonmdl;
+	pccore.epson256 = (epsonmdl == EPSONMDL_386M || epsonmdl == EPSONMDL_486P) ? 1 : 0;
 
 	if (np2cfg.baseclock >= ((PCBASECLOCK25 + PCBASECLOCK20) / 2))
 	{
@@ -302,6 +344,16 @@ static void pccore_set(const NP2CFG *pConfig)
 		pccore.baseclock = PCBASECLOCK20;			// 2.0MHz
 		pccore.cpumode = CPUMODE_8MHZ;
 	}
+	if (epsonmdl == EPSONMDL_386M)
+	{
+		pccore.baseclock = PCBASECLOCK20;
+		pccore.cpumode = CPUMODE_8MHZ;
+	}
+	else if (epsonmdl == EPSONMDL_486P)
+	{
+		pccore.baseclock = PCBASECLOCK25;
+		pccore.cpumode = 0;
+	}
 	multiple = pConfig->multiple;
 	if (multiple == 0)
 	{
@@ -311,6 +363,7 @@ static void pccore_set(const NP2CFG *pConfig)
 	{
 		multiple = CPU_MULTIPLE_MAX;
 	}
+	multiple = pccore_fixmultiple(pConfig->model, multiple);
 	pccore.multiple = multiple;
 	pccore.maxmultiple = pccore.multiple;
 	pccore.realclock = pccore.baseclock * multiple;
@@ -342,6 +395,9 @@ static void pccore_set(const NP2CFG *pConfig)
 #else
 		extsize = min(extsize, 13);
 #endif
+		if (pccore.cpusx || epsonmdl == EPSONMDL_486P) {
+			extsize = min(extsize, 15);
+		}
 	}
 	pccore.extmem = extsize;
 	CopyMemory(pccore.dipsw, pConfig->dipsw, 3);
@@ -705,7 +761,10 @@ void pccore_reset(void) {
 	}
 	
 #if defined(CPUCORE_IA32)
-	if(np2cfg.cpu_family == CPU_80386_FAMILY && np2cfg.cpu_model == CPU_80386_MODEL){
+	if(np2cfg.cpu_family == CPU_80386SX_FAMILY && np2cfg.cpu_model == CPU_80386SX_MODEL){
+		strcpy(np2cfg.cpu_vendor, CPU_VENDOR_INTEL);
+		strcpy(np2cfg.cpu_brandstring, CPU_BRAND_STRING_80386SX);
+	}else if(np2cfg.cpu_family == CPU_80386_FAMILY && np2cfg.cpu_model == CPU_80386_MODEL){
 		strcpy(np2cfg.cpu_vendor, CPU_VENDOR_INTEL);
 		strcpy(np2cfg.cpu_brandstring, CPU_BRAND_STRING_80386);
 	}else if(np2cfg.cpu_family == CPU_I486SX_FAMILY && np2cfg.cpu_model == CPU_I486SX_MODEL){
@@ -822,7 +881,32 @@ void pccore_reset(void) {
 		i386cpuid.cpu_feature_ecx = CPU_FEATURES_ECX_ALL & np2cfg.cpu_feature_ecx;
 		i386cpuid.cpu_feature_ex_ecx = CPU_FEATURES_EX_ECX_ALL & np2cfg.cpu_feature_ex_ecx;
 		i386cpuid.cpu_eflags_mask = (AC_FLAG) & np2cfg.cpu_eflags_mask;
+		if(i386cpuid.cpu_family <= CPU_80386_FAMILY){
+			i386cpuid.cpu_eflags_mask = CPU_EFLAGS_MASK_80386;
+		}
 		i386cpuid.cpu_brandid = np2cfg.cpu_brandid;
+	}
+	if (!milstr_cmp(np2cfg.model, str_PC386M)) {
+		i386cpuid.cpu_family = CPU_80386SX_FAMILY;
+		i386cpuid.cpu_model = CPU_80386SX_MODEL;
+		i386cpuid.cpu_stepping = CPU_80386SX_STEPPING;
+		i386cpuid.cpu_feature = CPU_FEATURES_80386;
+		i386cpuid.cpu_feature_ex = CPU_FEATURES_EX_80386;
+		i386cpuid.cpu_feature_ecx = CPU_FEATURES_ECX_80386;
+		i386cpuid.cpu_feature_ex_ecx = CPU_FEATURES_EX_ECX_80386;
+		i386cpuid.cpu_eflags_mask = CPU_EFLAGS_MASK_80386;
+		i386cpuid.cpu_brandid = CPU_BRAND_ID_80386;
+	}
+	else if (!milstr_cmp(np2cfg.model, str_PC486P)) {
+		i386cpuid.cpu_family = CPU_I486SX_FAMILY;
+		i386cpuid.cpu_model = CPU_I486SX_MODEL;
+		i386cpuid.cpu_stepping = CPU_I486SX_STEPPING;
+		i386cpuid.cpu_feature = CPU_FEATURES_I486SX;
+		i386cpuid.cpu_feature_ex = CPU_FEATURES_EX_I486SX;
+		i386cpuid.cpu_feature_ecx = CPU_FEATURES_ECX_I486SX;
+		i386cpuid.cpu_feature_ex_ecx = CPU_FEATURES_EX_ECX_I486SX;
+		i386cpuid.cpu_eflags_mask = CPU_EFLAGS_MASK_I486SX;
+		i386cpuid.cpu_brandid = CPU_BRAND_ID_I486SX;
 	}
 	strcpy(i386cpuid.cpu_brandstring, np2cfg.cpu_brandstring);
 
@@ -1103,6 +1187,10 @@ static void drawscreen(void) {
 				if (gdc.analog & 4) {
 					bit = GDCSCRN_MAKE | (GDCSCRN_MAKE << 1);
 				}
+			}
+			else if (epsonio.grph256) {
+				grphfn = makegrph386m;
+				bit = GDCSCRN_MAKE | (GDCSCRN_MAKE << 1);
 			}
 #endif
 			if (gdcs.grphdisp & bit) {

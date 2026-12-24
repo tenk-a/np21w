@@ -4,7 +4,7 @@
  */
 
 #include "compiler.h"
-#include "ExtRom.h"
+#include "extrom.h"
 #include "np2.h"
 #include "WndProc.h"
 #include "dosio.h"

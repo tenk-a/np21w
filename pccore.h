@@ -22,6 +22,10 @@ enum {
 	PCMODEL_PC9821		= 0x40,
 	PCMODEL_EPSON		= 0x80,
 
+	EPSONMDL_NONE		= 0,
+	EPSONMDL_386M		= 1,
+	EPSONMDL_486P		= 2,
+
 	PCHDD_SASI			= 0x01,
 	PCHDD_SCSI			= 0x02,
 	PCHDD_IDE			= 0x04,
@@ -398,6 +402,9 @@ typedef struct {
 	UINT32	realclock;
 
 	UINT	maxmultiple;
+	UINT8	epsonmdl;
+	UINT8	cpusx;
+	UINT8	epson256;
 } PCCORE;
 
 enum {
@@ -447,6 +454,7 @@ extern	UINT	drawcount;
 extern	ASYNCCPUSTAT	pccore_asynccpustat;
 #endif
 
+UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple);
 void getbiospath(OEMCHAR *path, const OEMCHAR *fname, int maxlen);
 void screendisp(NEVENTITEM item);
 void screenvsync(NEVENTITEM item);

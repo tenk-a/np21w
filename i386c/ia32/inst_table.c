@@ -4716,3 +4716,85 @@ void (CPUCALL* insttable_G9[])(UINT32) = {
 	undef_op2,
 	undef_op2,
 };
+
+/*
+ * 386/486: 0F opcodes added by later CPUs raise #UD
+ */
+static void (*s_2byte_org[2][256])(void);
+#if defined(USE_SSE)
+static void (*s_660F_org[256])(void);
+static void (*s_F20F_org[256])(void);
+static void (*s_F30F_org[256])(void);
+#endif
+static void (CPUCALL *s_g7_invlpg_org)(UINT32);
+static int s_cpulevel_saved = 0;
+
+static int
+op0f_ok(int op, UINT32 family)
+{
+	static UINT8 const op386[] = {
+		0x00, 0x01, 0x02, 0x03, 0x06, 0x07, 0x20, 0x21,
+		0x22, 0x23, 0x24, 0x26, 0xa0, 0xa1, 0xa3, 0xa4,
+		0xa5, 0xa8, 0xa9, 0xab, 0xac, 0xad, 0xaf, 0xb2,
+		0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xba, 0xbb, 0xbc,
+		0xbd, 0xbe, 0xbf,
+	};
+	static UINT8 const op486[] = {
+		0x08, 0x09, 0xa2, 0xb0, 0xb1, 0xc0, 0xc1,
+	};
+	int i;
+
+	if (op >= 0x80 && op <= 0x9f)
+		return 1;
+	for (i = 0; i < NELEMENTS(op386); i++) {
+		if (op386[i] == op)
+			return 1;
+	}
+	if (op == 0x05 && family <= 2)
+		return 1;
+	if (family < 4)
+		return 0;
+	if (op >= 0xc8 && op <= 0xcf)
+		return 1;
+	for (i = 0; i < NELEMENTS(op486); i++) {
+		if (op486[i] == op)
+			return 1;
+	}
+	return 0;
+}
+
+void
+insttable_setcpulevel(void)
+{
+	UINT32 family = i386cpuid.cpu_family;
+	int limit = (family <= 4);
+	int i, j;
+
+	if (!s_cpulevel_saved) {
+		memcpy(s_2byte_org, insttable_2byte, sizeof(s_2byte_org));
+#if defined(USE_SSE)
+		memcpy(s_660F_org, insttable_2byte660F_32, sizeof(s_660F_org));
+		memcpy(s_F20F_org, insttable_2byteF20F_32, sizeof(s_F20F_org));
+		memcpy(s_F30F_org, insttable_2byteF30F_32, sizeof(s_F30F_org));
+#endif
+		s_g7_invlpg_org = insttable_G7[7];
+		s_cpulevel_saved = 1;
+	}
+	for (j = 0; j < 2; j++) {
+		for (i = 0; i < 256; i++) {
+			if (limit && !op0f_ok(i, family)) {
+				insttable_2byte[j][i] = undef_op;
+			} else if (i != 0xae) {
+				insttable_2byte[j][i] = s_2byte_org[j][i];
+			}
+		}
+	}
+#if defined(USE_SSE)
+	for (i = 0; i < 256; i++) {
+		insttable_2byte660F_32[i] = limit ? NULL : s_660F_org[i];
+		insttable_2byteF20F_32[i] = limit ? NULL : s_F20F_org[i];
+		insttable_2byteF30F_32[i] = limit ? NULL : s_F30F_org[i];
+	}
+#endif
+	insttable_G7[7] = (family <= 3) ? undef_op2 : s_g7_invlpg_org;
+}

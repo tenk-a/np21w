@@ -228,7 +228,7 @@ SCRNSAVE scrnsave_create(void)
 	}
 	if (gdcs.grphdisp & 0x80) {
 #if defined(SUPPORT_PC9821)
-		if ((gdc.analog & 6) == 6) {
+		if (((gdc.analog & 6) == 6) || epsonio.grph256) {
 			datagrph = np2_vram[0];
 		}
 		else
@@ -236,7 +236,7 @@ SCRNSAVE scrnsave_create(void)
 		datagrph = np2_vram[gdcs.disp];
 	}
 #if defined(SUPPORT_PC9821)
-	if (gdc.analog & 2) {
+	if ((gdc.analog & 2) || epsonio.grph256) {
 		mix = screenmix4;
 	}
 	else

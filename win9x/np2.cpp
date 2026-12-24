@@ -1129,7 +1129,7 @@ static void OnCommand(HWND hWnd, WPARAM wParam)
 			np2_DynamicChangeClockMul(np2oscfg.cpumullst[7]);
 			break;
 		case IDM_CHANGECLK_RESTORE:
-			np2_DynamicChangeClockMul(np2cfg.multiple);
+			np2_DynamicChangeClockMul(pccore_fixmultiple(np2cfg.model, np2cfg.multiple));
 			break;
 
 		case IDM_NEWDISK:

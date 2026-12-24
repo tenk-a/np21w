@@ -66,6 +66,8 @@ extern const OEMCHAR str_resume[];
 extern const OEMCHAR str_VM[];
 extern const OEMCHAR str_VX[];
 extern const OEMCHAR str_EPSON[];
+extern const OEMCHAR str_PC386M[];
+extern const OEMCHAR str_PC486P[];
 
 extern const OEMCHAR str_biosrom[];
 extern const OEMCHAR str_sasirom[];

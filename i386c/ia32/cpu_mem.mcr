@@ -23,6 +23,13 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#define	CPU_SXBUSWAIT(length) \
+do { \
+	if ((length) >= 4 && pccore.cpusx) { \
+		CPU_REMCLOCK -= (length) >> 1; \
+	} \
+} while (/*CONSTCOND*/ 0)
+
 #define	DECLARE_VIRTUAL_ADDRESS_MEMORY_RW_FUNCTIONS(width, valtype, length) \
 valtype MEMCALL \
 cpu_vmemoryread_##width(int idx, UINT32 offset) \
@@ -31,6 +38,7 @@ cpu_vmemoryread_##width(int idx, UINT32 offset) \
 	UINT32 addr; \
 	int exc; \
 \
+	CPU_SXBUSWAIT(length); \
 	__ASSERT((unsigned int)idx < CPU_SEGREG_NUM); \
 \
 	sdp = &CPU_STAT_SREG(idx); \
@@ -67,6 +75,7 @@ cpu_vmemorywrite_##width(int idx, UINT32 offset, valtype value) \
 	UINT32 addr; \
 	int exc; \
 \
+	CPU_SXBUSWAIT(length); \
 	__ASSERT((unsigned int)idx < CPU_SEGREG_NUM); \
 \
 	sdp = &CPU_STAT_SREG(idx); \
@@ -108,6 +117,7 @@ cpu_vmemory_RMW_##width(int idx, UINT32 offset, UINT32 (CPUCALL *func)(UINT32, v
 	valtype value; \
 	int exc; \
 \
+	CPU_SXBUSWAIT((length) * 2); \
 	__ASSERT((unsigned int)idx < CPU_SEGREG_NUM); \
 \
 	sdp = &CPU_STAT_SREG(idx); \

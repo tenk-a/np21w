@@ -6,6 +6,7 @@ extern "C" {
 #endif
 
 void VRAMCALL makegrphex(int page, int alldraw);
+void VRAMCALL makegrph386m(int page, int alldraw);
 
 #ifdef __cplusplus
 }

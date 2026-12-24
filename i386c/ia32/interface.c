@@ -51,7 +51,11 @@ ia32_initreg(void)
 
 	CPU_STATSAVE.cpu_inst_default.seg_base = (UINT32)-1;
 
-	CPU_EDX = (CPU_FAMILY << 8) | (CPU_MODEL << 4) | CPU_STEPPING;
+	CPU_EDX = (((i386cpuid.cpu_family >> 4) & 0xff) << 20) |
+			  (((i386cpuid.cpu_model >> 4) & 0xf) << 16) |
+			  ((i386cpuid.cpu_family & 0xf) << 8) |
+			  ((i386cpuid.cpu_model & 0xf) << 4) |
+			  (i386cpuid.cpu_stepping & 0xf);
 	CPU_EFLAG = 2;
 	CPU_CR0 = CPU_CR0_CD | CPU_CR0_NW;
 #if defined(USE_FPU)
@@ -166,7 +170,7 @@ ia32shut(void)
 void
 ia32a20enable(BOOL enable)
 {
-	UINT32 newmask = (enable) ? 0xffffffff : 0x000fffff;
+	UINT32 newmask = (enable) ? ((pccore.cpusx) ? 0x00ffffff : 0xffffffff) : 0x000fffff;
 
 	if (CPU_ADRSMASK != newmask) {
 		CPU_ADRSMASK = newmask;

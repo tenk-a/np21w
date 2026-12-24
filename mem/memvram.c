@@ -37,6 +37,10 @@
 #define RMWWR8(p, a, v) {											\
 	REG8	mask;													\
 	UINT8	*vram;													\
+	if (epsonio.grcg8) {												\
+		grcg8_wr8((a), (v));										\
+		return;														\
+	}																\
 	CPU_REMCLOCK -= MEMWAIT_GRCG;									\
 	mask = ~value;													\
 	(a) = LOW15((a));												\
@@ -63,6 +67,10 @@
 
 #define RMWWR16(p, a, v) {											\
 	UINT8	*vram;													\
+	if (epsonio.grcg8) {												\
+		grcg8_wr16((a), (v));										\
+		return;														\
+	}																\
 	CPU_REMCLOCK -= MEMWAIT_GRCG;									\
 	(a) = LOW15((a));												\
 	vramupdate[(a) + 0] |= (1 << (p));								\
@@ -110,6 +118,10 @@
 
 #define TDWWR8(p, a, v) {											\
 	UINT8	*vram;													\
+	if (epsonio.grcg8) {												\
+		grcg8_wr8((a), (v));										\
+		return;														\
+	}																\
 	CPU_REMCLOCK -= MEMWAIT_GRCG;									\
 	(a) = LOW15(a);													\
 	vramupdate[(a)] |= (1 << (p));									\
@@ -132,6 +144,10 @@
 
 #define TDWWR16(p, a, v) {											\
 	UINT8	*vram;													\
+	if (epsonio.grcg8) {												\
+		grcg8_wr16((a), (v));										\
+		return;														\
+	}																\
 	CPU_REMCLOCK -= MEMWAIT_GRCG;									\
 	(a) = LOW15(a);													\
 	vramupdate[(a) + 0] |= (1 << (p));								\
@@ -161,6 +177,9 @@
 #define TCRRD8(p, a) {												\
 const UINT8	*vram;													\
 	REG8	ret;													\
+	if (epsonio.grcg8) {												\
+		return(grcg8_rd8(a));										\
+	}																\
 	CPU_REMCLOCK -= MEMWAIT_GRCG;									\
 	vram = mem + LOW15(a) + ((p) * VRAM_STEP);						\
 	ret = 0;														\
@@ -182,6 +201,9 @@ const UINT8	*vram;													\
 #define TCRRD16(p, a) {												\
 const UINT8	*vram;													\
 	REG16	ret;													\
+	if (epsonio.grcg8) {												\
+		return(grcg8_rd16(a));										\
+	}																\
 	CPU_REMCLOCK -= MEMWAIT_GRCG;									\
 	ret = 0;														\
 	vram = mem + LOW15(a) + ((p) * VRAM_STEP);						\
@@ -202,6 +224,66 @@ const UINT8	*vram;													\
 
 
 
+
+
+// ---- PC-386M 256 colors: GRCG on 8 planes (port 7Ch bit5)
+
+static const UINT32 grcg8plane[8] = {
+			VRAM0_B, VRAM0_R, VRAM0_G, VRAM0_E,
+			VRAM1_B, VRAM1_R, VRAM1_G, VRAM1_E};
+
+static void grcg8_wr8(UINT32 address, REG8 value) {
+
+	int		i;
+	UINT8	*vram;
+
+	CPU_REMCLOCK -= MEMWAIT_GRCG;
+	address = LOW15(address);
+	vramupdate[address] |= 3;
+	gdcs.grphdisp |= 3;
+	if (!(grcg.modereg & 0x40)) {
+		value = 0xff;
+	}
+	for (i=0; i<8; i++) {
+		if (!(grcg.modereg & (1 << (i & 3)))) {
+			vram = mem + grcg8plane[i] + address;
+			*vram = (UINT8)((*vram & (~value)) | (epsonio.tile8[i] & value));
+		}
+	}
+}
+
+static void grcg8_wr16(UINT32 address, REG16 value) {
+
+	grcg8_wr8(address, (REG8)(value & 0xff));
+	grcg8_wr8(address + 1, (REG8)((value >> 8) & 0xff));
+	CPU_REMCLOCK += MEMWAIT_GRCG;
+}
+
+static REG8 grcg8_rd8(UINT32 address) {
+
+	int		i;
+	REG8	ret;
+
+	CPU_REMCLOCK -= MEMWAIT_GRCG;
+	address = LOW15(address);
+	ret = 0;
+	for (i=0; i<8; i++) {
+		if (!(grcg.modereg & (1 << (i & 3)))) {
+			ret |= mem[grcg8plane[i] + address] ^ epsonio.tile8[i];
+		}
+	}
+	return(ret ^ 0xff);
+}
+
+static REG16 grcg8_rd16(UINT32 address) {
+
+	REG16	ret;
+
+	ret = grcg8_rd8(address);
+	ret |= (REG16)(grcg8_rd8(address + 1) << 8);
+	CPU_REMCLOCK += MEMWAIT_GRCG;
+	return(ret);
+}
 
 
 // ---- functions

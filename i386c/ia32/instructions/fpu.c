@@ -147,6 +147,7 @@ fpu_initialize(int initreg)
 #if defined(USE_FPU)
 	}
 #endif
+	insttable_setcpulevel();
 }
 
 void

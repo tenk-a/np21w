@@ -352,6 +352,9 @@ MOV_CdRd(void)
 			break;
 
 		case 4: /* CR4 */
+			if (i386cpuid.cpu_family < 5) {
+				EXCEPTION(UD_EXCEPTION, 0);
+			}
 			/*
 			 * 10 = OSXMMEXCPT (support non masking exception by OS)
 			 * 9 = OSFXSR (support FXSAVE, FXRSTOR by OS)
@@ -439,6 +442,9 @@ MOV_RdCd(void)
 			break;
 
 		case 4:
+			if (i386cpuid.cpu_family < 5) {
+				EXCEPTION(UD_EXCEPTION, 0);
+			}
 			*out = CPU_CR4;
 			break;
 

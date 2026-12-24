@@ -1,6 +1,8 @@
 
 #if !defined(SUPPORT_PC9821)
 #define PROJECTNAME			"Neko Project II/W"
+#elif defined(BUILD_386M)
+#define PROJECTNAME			"Neko Project 21/W PC-386M"
 #else
 #define PROJECTNAME			"Neko Project 21/W"
 #endif

@@ -279,7 +279,7 @@ static void bios_reinitbyswitch(void) {
 #endif
 #if defined(SUPPORT_PC9821)
 	mem[MEMB_CRT_BIOS] |= 0x04;		// 05/02/03
-	mem[0x45c] = 0x40;
+	mem[0x45c] = (pccore.epson256) ? 0x00 : 0x40;
 	
 	// DA/UA‚Æ—v‘f”Ô†‚Ì‘Î‰ŠÖŒW‚ğ‰Šú‰»
 	for(i=0;i<4;i++){
@@ -529,6 +529,11 @@ void bios_initialize(void) {
 
 #if defined(BIOS_SIMULATE)
 	CopyMemory(mem + BIOS_BASE, biosfd80, sizeof(biosfd80));
+	if (pccore.epson256) {
+		// EPSON machine ID (12h:PC-386M 30h:PC-486P)
+		STOREINTELWORD(mem + BIOS_BASE + 2, 0x2a27);
+		mem[BIOS_BASE + 4] = (pccore.epsonmdl == EPSONMDL_486P) ? 0x30 : 0x12;
+	}
 	if (!biosrom) {
 		lio_initialize();
 	}

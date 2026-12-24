@@ -491,6 +491,11 @@ void pal_change(UINT8 textpalset) {
 #endif
 	}
 #if defined(SUPPORT_PC9821)
+	if (epsonio.grph256) {
+		pal_make9821(epsonio.pal256);
+		scrndraw_changepalette();
+		return;
+	}
 	if (gdc.analog & 2) {
 		pal_make9821(gdc.anareg + (16 * 3));
 		scrndraw_changepalette();

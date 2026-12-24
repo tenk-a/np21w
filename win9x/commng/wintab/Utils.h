@@ -18,7 +18,7 @@
 #include	<assert.h>
 #include	<stdarg.h>
 
-#include	"wintab.h"		// NOTE: get from wactab header package
+#include	"WINTAB.H"		// NOTE: get from wactab header package
 
 
 //////////////////////////////////////////////////////////////////////////////

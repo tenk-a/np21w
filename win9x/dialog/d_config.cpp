@@ -51,6 +51,9 @@ private:
 	std::vector<LPCTSTR> m_asio;	//!< ASIO
 	UINT16 m_21port;	//!< PC-9821 port
 	void SetClock(UINT nMultiple = 0);
+	LPCTSTR GetModel();
+	void UpdateModel();
+	LPCTSTR m_lpModel;
 	void UpdateDeviceList();
 	void UpdateRateAvailability();
 	int GetCpuTypeIndex();
@@ -69,6 +72,7 @@ static const CComboData::Entry s_cputype[] =
 {
 	{MAKEINTRESOURCE(IDS_CPU_CUSTOM),	0},
 	{MAKEINTRESOURCE(IDS_CPU_80386),	1},
+	{MAKEINTRESOURCE(IDS_CPU_80386SX),	22},
 	{MAKEINTRESOURCE(IDS_CPU_I486SX),	2},
 	{MAKEINTRESOURCE(IDS_CPU_I486DX),	3},
 	{MAKEINTRESOURCE(IDS_CPU_PENTIUM),	4},
@@ -98,6 +102,8 @@ static const CComboData::Entry s_cputype_286[] =
 //! 倍率リスト
 static const UINT32 s_mulval[] = {1, 2, 4, 5, 6, 8, 10, 12, 16, 20, 24, 30, 32, 34, 36, 
 	40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 100, 120, 140, 163, 180, 204 };
+static const UINT32 s_mulval386m[] = {3, 5, 8};
+static const UINT32 s_mulval486p[] = {2, 4, 10};
 
 //! クロック フォーマット
 static const TCHAR str_clockfmt[] = _T("%2u.%.4u");
@@ -155,11 +161,24 @@ BOOL CConfigureDlg::OnInitDialog()
 	{
 		nModel = IDC_MODELEPSON;
 	}
+	else if (!milstr_cmp(np2cfg.model, str_PC386M))
+	{
+		nModel = IDC_MODEL386M;
+	}
+	else if (!milstr_cmp(np2cfg.model, str_PC486P))
+	{
+		nModel = IDC_MODEL486P;
+	}
 	else
 	{
 		nModel = IDC_MODELVX;
 	}
-	CheckDlgButton(nModel, BST_CHECKED);
+	if (GetDlgItem(nModel).IsWindow())
+	{
+		CheckDlgButton(nModel, BST_CHECKED);
+	}
+	m_lpModel = GetModel();
+	UpdateModel();
 	
 	m_21port = np2cfg.sysiomsk;
 	m_chk21port.SubclassDlgItem(IDC_MODEL21, this);
@@ -274,7 +293,11 @@ BOOL CConfigureDlg::OnInitDialog()
 	GetDlgItem(IDC_MULTITHREADMODE).EnableWindow(FALSE);
 #endif
 	SetClock();
+#if defined(BUILD_386M)
+	m_multiple.SetFocus();
+#else
 	m_baseClock.SetFocus();
+#endif
 
 	return FALSE;
 }
@@ -324,6 +347,70 @@ void CConfigureDlg::UpdateDeviceList()
 	m_name.SetCurSel(nIndex);
 }
 
+LPCTSTR CConfigureDlg::GetModel()
+{
+	if (IsDlgButtonChecked(IDC_MODELVM) != BST_UNCHECKED)
+	{
+		return str_VM;
+	}
+	if (IsDlgButtonChecked(IDC_MODELEPSON) != BST_UNCHECKED)
+	{
+		return str_EPSON;
+	}
+	if (IsDlgButtonChecked(IDC_MODEL386M) != BST_UNCHECKED)
+	{
+		return str_PC386M;
+	}
+	if (IsDlgButtonChecked(IDC_MODEL486P) != BST_UNCHECKED)
+	{
+		return str_PC486P;
+	}
+	if (IsDlgButtonChecked(IDC_MODELVX) == BST_UNCHECKED)
+	{
+		return np2cfg.model;
+	}
+	return str_VX;
+}
+
+void CConfigureDlg::UpdateModel()
+{
+	const BOOL b386m = (IsDlgButtonChecked(IDC_MODEL386M) != BST_UNCHECKED);
+	const BOOL b486p = (IsDlgButtonChecked(IDC_MODEL486P) != BST_UNCHECKED);
+	const LPCTSTR lpModel = GetModel();
+	UINT nMultiple = GetDlgItemInt(IDC_MULTIPLE, NULL, FALSE);
+	if ((lpModel != m_lpModel) && (b386m || b486p))
+	{
+		nMultiple = 2048;
+	}
+	nMultiple = pccore_fixmultiple(lpModel, nMultiple);
+	m_lpModel = lpModel;
+
+	m_multiple.ResetContent();
+	if (b386m)
+	{
+		m_multiple.Add(s_mulval386m, _countof(s_mulval386m));
+		m_baseClock.SetCurItemData(PCBASECLOCK20);
+	}
+	else if (b486p)
+	{
+		m_multiple.Add(s_mulval486p, _countof(s_mulval486p));
+		m_baseClock.SetCurItemData(PCBASECLOCK25);
+	}
+	else
+	{
+		m_multiple.Add(s_mulval, _countof(s_mulval));
+	}
+	SetDlgItemInt(IDC_MULTIPLE, nMultiple, FALSE);
+#if defined(CPUCORE_IA32)
+	if (b386m || b486p)
+	{
+		m_cputype.SetCurItemData(b386m ? 22 : 2);
+	}
+#endif
+	m_baseClock.EnableWindow(!(b386m || b486p));
+	m_cputype.EnableWindow(!(b386m || b486p));
+}
+
 void CConfigureDlg::UpdateRateAvailability()
 {
 	const CSoundMng::DeviceType nType = static_cast<CSoundMng::DeviceType>(m_type.GetCurItemData(np2oscfg.cSoundDeviceType));
@@ -335,6 +422,10 @@ void CConfigureDlg::UpdateRateAvailability()
  */
 int CConfigureDlg::GetCpuTypeIndex(){
 #if defined(CPUCORE_IA32)
+	if(np2cfg.cpu_family == CPU_80386SX_FAMILY && 
+	   np2cfg.cpu_model == CPU_80386SX_MODEL){
+		return 22;
+	}
 	if((CPU_FEATURES_ALL & CPU_FEATURES_80386) != CPU_FEATURES_80386) goto AMDCPUCheck;
 	if(np2cfg.cpu_family == CPU_80386_FAMILY && 
 	   np2cfg.cpu_model == CPU_80386_MODEL &&
@@ -597,6 +688,19 @@ int CConfigureDlg::SetCpuTypeIndex(UINT index){
 		np2cfg.cpu_eflags_mask = CPU_EFLAGS_MASK_80386;
 		strcpy(np2cfg.cpu_vendor, CPU_VENDOR_INTEL);
 		strcpy(np2cfg.cpu_brandstring, CPU_BRAND_STRING_80386);
+		np2cfg.cpu_brandid = CPU_BRAND_ID_80386;
+		break;
+	case 22:
+		np2cfg.cpu_family = CPU_80386SX_FAMILY;
+		np2cfg.cpu_model = CPU_80386SX_MODEL;
+		np2cfg.cpu_stepping = CPU_80386SX_STEPPING;
+		np2cfg.cpu_feature = CPU_FEATURES_80386;
+		np2cfg.cpu_feature_ecx = CPU_FEATURES_ECX_80386;
+		np2cfg.cpu_feature_ex = CPU_FEATURES_EX_80386;
+		np2cfg.cpu_feature_ex_ecx = CPU_FEATURES_EX_ECX_80386;
+		np2cfg.cpu_eflags_mask = CPU_EFLAGS_MASK_80386;
+		strcpy(np2cfg.cpu_vendor, CPU_VENDOR_INTEL);
+		strcpy(np2cfg.cpu_brandstring, CPU_BRAND_STRING_80386SX);
 		np2cfg.cpu_brandid = CPU_BRAND_ID_80386;
 		break;
 	case 2:
@@ -891,24 +995,14 @@ void CConfigureDlg::OnOK()
 	UINT nMultiple = GetDlgItemInt(IDC_MULTIPLE, NULL, FALSE);
 	nMultiple = max(nMultiple, 1);
 	nMultiple = min(nMultiple, 2048);
+	nMultiple = pccore_fixmultiple(GetModel(), nMultiple);
 	if (np2cfg.multiple != nMultiple)
 	{
 		np2cfg.multiple = nMultiple;
 		nUpdated |= SYS_UPDATECFG | SYS_UPDATECLOCK;
 	}
 
-	LPCTSTR str;
-	if (IsDlgButtonChecked(IDC_MODELVM) != BST_UNCHECKED)
-	{
-		str = str_VM;
-	}
-	else if (IsDlgButtonChecked(IDC_MODELEPSON) != BST_UNCHECKED)
-	{
-		str = str_EPSON;
-	}
-	else {
-		str = str_VX;
-	}
+	LPCTSTR str = GetModel();
 	if (milstr_cmp(np2cfg.model, str))
 	{
 		milstr_ncpy(np2cfg.model, str, NELEMENTS(np2cfg.model));
@@ -1039,16 +1133,21 @@ BOOL CConfigureDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 		case IDC_MULTIPLE:
 			if (HIWORD(wParam) == CBN_SELCHANGE)
 			{
-				const int nIndex = m_multiple.GetCurSel();
-				if ((nIndex >= 0) && (nIndex < _countof(s_mulval)))
-				{
-					SetClock(s_mulval[nIndex]);
-				}
+				SetClock(m_multiple.GetCurItemData(0));
 			}
 			else
 			{
 				SetClock(0);
 			}
+			return TRUE;
+
+		case IDC_MODELVM:
+		case IDC_MODELVX:
+		case IDC_MODELEPSON:
+		case IDC_MODEL386M:
+		case IDC_MODEL486P:
+			UpdateModel();
+			SetClock();
 			return TRUE;
 
 		case IDC_MODEL21:
@@ -1076,6 +1175,7 @@ void CConfigureDlg::SetClock(UINT nMultiple)
 	}
 	nMultiple = max(nMultiple, 1);
 	nMultiple = min(nMultiple, 2048);
+	nMultiple = pccore_fixmultiple(GetModel(), nMultiple);
 
 	const UINT nClock = (nBaseClock / 100) * nMultiple;
 
