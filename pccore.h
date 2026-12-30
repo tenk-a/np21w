@@ -375,6 +375,10 @@ struct tagNP2Config
 
 	UINT8	slowmous; // 4ビット切り捨ての低速マウスを使う
 	UINT8	gdcwovrg; // 98標準グラフィックで画面幅80桁超えを認める
+	UINT8	cbuswait_r;
+	UINT8	cbuswait_w;
+	UINT8	cbusaddr;
+	UINT8	nolimit;
 #if defined(SUPPORT_MOVSP_IRQ_DELAY)
 	UINT8	movspirqdelay; // MOV SP命令直後の割り込みを抑制する
 #endif
@@ -454,7 +458,7 @@ extern	UINT	drawcount;
 extern	ASYNCCPUSTAT	pccore_asynccpustat;
 #endif
 
-UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple);
+UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple, UINT8 nolimit);
 void getbiospath(OEMCHAR *path, const OEMCHAR *fname, int maxlen);
 void screendisp(NEVENTITEM item);
 void screenvsync(NEVENTITEM item);

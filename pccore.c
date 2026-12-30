@@ -125,7 +125,11 @@ const OEMCHAR np2version[] = OEMTEXT(NP2VER_CORE);
 				0, 1, 0, 32, 0, 0, 0x40,
 				0, 0, 0, 0,
 				{0x3e, 0x73, 0x7b}, 0,
+#if defined(BUILD_386M)
+				0, 0, {1, 1, 17, 1, 19, 1},
+#else
 				0, 0, {1, 1, 6, 1, 8, 1},
+#endif
 				128, 0x00, 1, 
 #if defined(SUPPORT_ASYNC_CPU)
 				0, 0,
@@ -239,6 +243,11 @@ const OEMCHAR np2version[] = OEMTEXT(NP2VER_CORE);
 				100,
 				TEXT(""),
 				0, 1,
+#if defined(BUILD_386M)
+				8, 6, 0, 0,
+#else
+				0, 0, 0, 0,
+#endif
 #if defined(SUPPORT_MOVSP_IRQ_DELAY)
 				0
 #endif
@@ -286,8 +295,12 @@ const OEMCHAR	*p;
 
 // ----
 
-UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple)
+UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple, UINT8 nolimit)
 {
+	if (nolimit)
+	{
+		return multiple;
+	}
 	if (!milstr_cmp(model, str_PC386M))
 	{
 		return (multiple >= 8) ? 8 : (multiple >= 5) ? 5 : 3;
@@ -297,6 +310,19 @@ UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple)
 		return (multiple >= 10) ? 10 : (multiple >= 4) ? 4 : 2;
 	}
 	return multiple;
+}
+
+static void pccore_setwait(UINT vblank)
+{
+	const UINT8 nolimit = (np2cfg.nolimit && (pccore.epsonmdl != EPSONMDL_NONE)) ? 1 : 0;
+
+	MEMWAIT_TRAM = nolimit ? 0 : np2cfg.wait[0 + vblank];
+	MEMWAIT_VRAM = nolimit ? 0 : np2cfg.wait[2 + vblank];
+	MEMWAIT_GRCG = nolimit ? 0 : np2cfg.wait[4 + vblank];
+#if defined(CPUCORE_IA32)
+	cpu_sxwait = nolimit ? 0 : (pccore.epsonmdl == EPSONMDL_486P) ? 2 : pccore.cpusx ? 1 : 0;
+	cpu_cbusaddr = (UINT32)(np2cfg.cbusaddr ? np2cfg.cbusaddr : (pccore.epsonmdl == EPSONMDL_486P) ? 2 : 1) << 20;
+#endif
 }
 
 static void pccore_set(const NP2CFG *pConfig)
@@ -363,7 +389,7 @@ static void pccore_set(const NP2CFG *pConfig)
 	{
 		multiple = CPU_MULTIPLE_MAX;
 	}
-	multiple = pccore_fixmultiple(pConfig->model, multiple);
+	multiple = pccore_fixmultiple(pConfig->model, multiple, pConfig->nolimit);
 	pccore.multiple = multiple;
 	pccore.maxmultiple = pccore.multiple;
 	pccore.realclock = pccore.baseclock * multiple;
@@ -1293,9 +1319,7 @@ void screenvsync(NEVENTITEM item) {
 
 	UINT32 vfp, vsync, vbp;
 
-	MEMWAIT_TRAM = np2cfg.wait[1];
-	MEMWAIT_VRAM = np2cfg.wait[3];
-	MEMWAIT_GRCG = np2cfg.wait[5];
+	pccore_setwait(1);
 	gdc.vblank = 0x20;
 #if defined(SUPPORT_WAB_NPDISP)
 	npdisp_dd_vsync();
@@ -1591,9 +1615,7 @@ void pccore_exec(BOOL draw) {
 	gdc.vsync = 0;
 	gdc.vblank = 0;
 	pcstat.screendispflag = 1;
-	MEMWAIT_TRAM = np2cfg.wait[0];
-	MEMWAIT_VRAM = np2cfg.wait[2];
-	MEMWAIT_GRCG = np2cfg.wait[4];
+	pccore_setwait(0);
 	
 	nevent_set(NEVENT_FLAMES, gdc.dispclock, screenvsync, NEVENT_RELATIVE);
 

@@ -534,6 +534,102 @@ cpu_memorywrite_f(UINT32 paddr, const REG80 *value)
 #define	CHOOSE_EXCEPTION(sreg) \
 	(((sreg) == CPU_SS_INDEX) ? SS_EXCEPTION : GP_EXCEPTION)
 
+/*
+ * 80386SX: 16bit bus (2 clocks/cycle), memory wait and 16 bytes prefetch queue
+ * PC-486P: same, 32bit bus for the internal memory
+ */
+#define	SX_CODEQUEUE	16
+#define	SX_MAXOPLENG	15
+#define	SX_JUMPFETCH	8
+
+UINT8	cpu_sxwait;				/* 0:none 1:80386SX 2:PC-486P */
+UINT32	cpu_cbusaddr = 0x100000;	/* start of the C-bus memory */
+
+static SINT32	sx_databus;		/* clocks used by data cycles in this instruction */
+static UINT32	sx_codeaddr;
+static UINT32	sx_codepage = 0xffffffff;
+static SINT32	sx_codecost = 4;	/* clocks to fetch 4 bytes */
+static SINT32	sx_queue;		/* prefetched time (unit: 1/4 clock) */
+static SINT32	sx_clock;
+
+#define	SX_INTERNAL(paddr) \
+	((paddr) < 0xa0000 || ((paddr) >= 0x100000 && (paddr) < cpu_cbusaddr))
+#define	SX_BUS32(paddr)	(cpu_sxwait == 2 && SX_INTERNAL(paddr))
+
+static SINT32
+sx_wait(UINT32 paddr, int write)
+{
+
+	if (SX_INTERNAL(paddr)) {
+		return (!write && pccore.epsonmdl != EPSONMDL_NONE) ? 1 : 0;
+	}
+	if (paddr >= 0x100000 && paddr < 0xf00000) {
+		return write ? np2cfg.cbuswait_w : np2cfg.cbuswait_r;
+	}
+	return 0;
+}
+
+void MEMCALL
+cpu_sx_datawait(UINT32 laddr, UINT leng, int write)
+{
+	UINT32 paddr;
+	SINT32 cycle;
+	SINT32 wait;
+
+	paddr = cpu_laddr2paddr_tlb(laddr, CPU_PAGE_READ_DATA | CPU_STAT_USER_MODE);
+	if (SX_BUS32(paddr)) {
+		cycle = (SINT32)(((laddr & 3) + leng + 3) >> 2);
+	} else {
+		cycle = (SINT32)(((laddr & 1) + leng + 1) >> 1);
+	}
+	wait = sx_wait(paddr, write) * cycle;
+	CPU_REMCLOCK -= (cycle - 1) * 2 + wait;
+	sx_databus += cycle * 2 + wait;
+}
+
+/* called before every instruction: account for the previous one */
+void MEMCALL
+cpu_sx_prefetch(void)
+{
+	UINT32 addr;
+	UINT32 paddr;
+	UINT32 leng;
+	SINT32 space;
+	SINT32 stall;
+
+	addr = CPU_CS_DESC.u.seg.segbase + CPU_EIP;
+	leng = addr - sx_codeaddr;
+	space = sx_clock - CPU_REMCLOCK - sx_databus;
+	if (leng - 1 < SX_MAXOPLENG) {
+		sx_queue -= (SINT32)leng * sx_codecost;
+		if (sx_queue < 0) {
+			stall = (3 - sx_queue) >> 2;
+			CPU_REMCLOCK -= stall;
+			sx_queue += stall * 4;
+		}
+		if (space > 0) {
+			sx_queue += space * 4;
+			if (sx_queue > SX_CODEQUEUE * sx_codecost) {
+				sx_queue = SX_CODEQUEUE * sx_codecost;
+			}
+		}
+	} else if (leng != 0) {
+		sx_queue = SX_JUMPFETCH;
+		sx_codepage = 0xffffffff;
+	}
+	if (sx_codepage != (addr & ~CPU_PAGE_MASK)) {
+		sx_codepage = addr & ~CPU_PAGE_MASK;
+		paddr = cpu_laddr2paddr_tlb(addr, CPU_PAGE_READ_CODE | CPU_STAT_USER_MODE);
+		sx_codecost = 2 + sx_wait(paddr, 0);
+		if (!SX_BUS32(paddr)) {
+			sx_codecost *= 2;
+		}
+	}
+	sx_codeaddr = addr;
+	sx_databus = 0;
+	sx_clock = CPU_REMCLOCK;
+}
+
 #include "cpu_mem.mcr"
 
 static void MEMCALL

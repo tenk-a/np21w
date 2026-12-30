@@ -398,6 +398,7 @@ void MEMCALL tlb_flush();
 void MEMCALL tlb_flush_all();
 void MEMCALL tlb_flush_page(UINT32 laddr);
 struct tlb_entry *MEMCALL tlb_lookup(UINT32 laddr, int ucrw);
+UINT32 MEMCALL cpu_laddr2paddr_tlb(UINT32 laddr, int ucrw);
 
 #ifdef __cplusplus
 }

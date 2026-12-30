@@ -79,6 +79,9 @@ exec_1step(void)
 	int prefix;
 	UINT32 op;
 
+	if (cpu_sxwait) {
+		cpu_sx_prefetch();
+	}
 	CPU_PREV_EIP = CPU_EIP;
 	CPU_STATSAVE.cpu_inst = CPU_STATSAVE.cpu_inst_default;
 
@@ -282,6 +285,9 @@ exec_allstep(void)
 	
 	do {
 
+		if (cpu_sxwait) {
+			cpu_sx_prefetch();
+		}
 		CPU_PREV_EIP = CPU_EIP;
 		CPU_STATSAVE.cpu_inst = CPU_STATSAVE.cpu_inst_default;
 

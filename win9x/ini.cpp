@@ -478,6 +478,10 @@ static const PFTBL s_IniItems[] =
 #else
 	PFMAX("ExMemory", PFTYPE_UINT8,		&np2cfg.EXTMEM,			MEMORY_MAXSIZE),
 #endif
+	PFVAL("NO_LIMIT", PFTYPE_BOOL,		&np2cfg.nolimit),
+	PFMAX("CBusMemR", PFTYPE_UINT8,		&np2cfg.cbuswait_r,		99),
+	PFMAX("CBusMemW", PFTYPE_UINT8,		&np2cfg.cbuswait_w,		99),
+	PFMAX("CBusAddr", PFTYPE_UINT8,		&np2cfg.cbusaddr,		15),
 	PFVAL("ITF_WORK", PFTYPE_BOOL,		&np2cfg.ITF_WORK),
 	
 	PFVAL("USE_BIOS", PFTYPE_BOOL,		&np2cfg.usebios),  // ŽÀ‹@BIOSŽg—p

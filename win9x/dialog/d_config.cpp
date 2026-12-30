@@ -177,6 +177,7 @@ BOOL CConfigureDlg::OnInitDialog()
 	{
 		CheckDlgButton(nModel, BST_CHECKED);
 	}
+	CheckDlgButton(IDC_NOLIMIT, (np2cfg.nolimit) ? BST_CHECKED : BST_UNCHECKED);
 	m_lpModel = GetModel();
 	UpdateModel();
 	
@@ -266,6 +267,11 @@ BOOL CConfigureDlg::OnInitDialog()
 	UpdateRateAvailability();
 
 	SetDlgItemInt(IDC_SOUND_BUFFER, np2cfg.delayms, FALSE);
+
+#if defined(BUILD_386M)
+	SetDlgItemInt(IDC_CBUSWAIT_R, np2cfg.cbuswait_r, FALSE);
+	SetDlgItemInt(IDC_CBUSWAIT_W, np2cfg.cbuswait_w, FALSE);
+#endif
 
 	CheckDlgButton(IDC_ALLOWRESIZE, (np2oscfg.thickframe) ? BST_CHECKED : BST_UNCHECKED);
 
@@ -376,24 +382,39 @@ void CConfigureDlg::UpdateModel()
 {
 	const BOOL b386m = (IsDlgButtonChecked(IDC_MODEL386M) != BST_UNCHECKED);
 	const BOOL b486p = (IsDlgButtonChecked(IDC_MODEL486P) != BST_UNCHECKED);
+	const UINT8 cNoLimit = (IsDlgButtonChecked(IDC_NOLIMIT) != BST_UNCHECKED) ? 1 : 0;
 	const LPCTSTR lpModel = GetModel();
 	UINT nMultiple = GetDlgItemInt(IDC_MULTIPLE, NULL, FALSE);
 	if ((lpModel != m_lpModel) && (b386m || b486p))
 	{
-		nMultiple = 2048;
+		nMultiple = pccore_fixmultiple(lpModel, 2048, 0);
 	}
-	nMultiple = pccore_fixmultiple(lpModel, nMultiple);
+	nMultiple = pccore_fixmultiple(lpModel, nMultiple, cNoLimit);
 	m_lpModel = lpModel;
 
 	m_multiple.ResetContent();
 	if (b386m)
 	{
-		m_multiple.Add(s_mulval386m, _countof(s_mulval386m));
+		if (cNoLimit)
+		{
+			m_multiple.Add(s_mulval, _countof(s_mulval));
+		}
+		else
+		{
+			m_multiple.Add(s_mulval386m, _countof(s_mulval386m));
+		}
 		m_baseClock.SetCurItemData(PCBASECLOCK20);
 	}
 	else if (b486p)
 	{
-		m_multiple.Add(s_mulval486p, _countof(s_mulval486p));
+		if (cNoLimit)
+		{
+			m_multiple.Add(s_mulval, _countof(s_mulval));
+		}
+		else
+		{
+			m_multiple.Add(s_mulval486p, _countof(s_mulval486p));
+		}
 		m_baseClock.SetCurItemData(PCBASECLOCK25);
 	}
 	else
@@ -409,6 +430,11 @@ void CConfigureDlg::UpdateModel()
 #endif
 	m_baseClock.EnableWindow(!(b386m || b486p));
 	m_cputype.EnableWindow(!(b386m || b486p));
+#if defined(BUILD_386M)
+	GetDlgItem(IDC_NOLIMIT).EnableWindow(b386m || b486p);
+	GetDlgItem(IDC_CBUSWAIT_R).EnableWindow(!((b386m || b486p) && cNoLimit));
+	GetDlgItem(IDC_CBUSWAIT_W).EnableWindow(!((b386m || b486p) && cNoLimit));
+#endif
 }
 
 void CConfigureDlg::UpdateRateAvailability()
@@ -995,7 +1021,15 @@ void CConfigureDlg::OnOK()
 	UINT nMultiple = GetDlgItemInt(IDC_MULTIPLE, NULL, FALSE);
 	nMultiple = max(nMultiple, 1);
 	nMultiple = min(nMultiple, 2048);
-	nMultiple = pccore_fixmultiple(GetModel(), nMultiple);
+#if defined(BUILD_386M)
+	const UINT8 cNoLimit = (IsDlgButtonChecked(IDC_NOLIMIT) != BST_UNCHECKED) ? 1 : 0;
+	if (np2cfg.nolimit != cNoLimit)
+	{
+		np2cfg.nolimit = cNoLimit;
+		nUpdated |= SYS_UPDATECFG;
+	}
+#endif
+	nMultiple = pccore_fixmultiple(GetModel(), nMultiple, np2cfg.nolimit);
 	if (np2cfg.multiple != nMultiple)
 	{
 		np2cfg.multiple = nMultiple;
@@ -1019,6 +1053,17 @@ void CConfigureDlg::OnOK()
 	UINT nCpuTypeIndex = m_cputype.GetCurItemData(GetCpuTypeIndex());
 	if(GetCpuTypeIndex() != nCpuTypeIndex){
 		nUpdated |= SetCpuTypeIndex(nCpuTypeIndex);
+	}
+#endif
+
+#if defined(BUILD_386M)
+	const UINT8 cWaitR = static_cast<UINT8>(min(GetDlgItemInt(IDC_CBUSWAIT_R, NULL, FALSE), 99));
+	const UINT8 cWaitW = static_cast<UINT8>(min(GetDlgItemInt(IDC_CBUSWAIT_W, NULL, FALSE), 99));
+	if ((np2cfg.cbuswait_r != cWaitR) || (np2cfg.cbuswait_w != cWaitW))
+	{
+		np2cfg.cbuswait_r = cWaitR;
+		np2cfg.cbuswait_w = cWaitW;
+		nUpdated |= SYS_UPDATECFG;
 	}
 #endif
 
@@ -1146,6 +1191,7 @@ BOOL CConfigureDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 		case IDC_MODELEPSON:
 		case IDC_MODEL386M:
 		case IDC_MODEL486P:
+		case IDC_NOLIMIT:
 			UpdateModel();
 			SetClock();
 			return TRUE;
@@ -1175,7 +1221,7 @@ void CConfigureDlg::SetClock(UINT nMultiple)
 	}
 	nMultiple = max(nMultiple, 1);
 	nMultiple = min(nMultiple, 2048);
-	nMultiple = pccore_fixmultiple(GetModel(), nMultiple);
+	nMultiple = pccore_fixmultiple(GetModel(), nMultiple, (IsDlgButtonChecked(IDC_NOLIMIT) != BST_UNCHECKED) ? 1 : 0);
 
 	const UINT nClock = (nBaseClock / 100) * nMultiple;
 

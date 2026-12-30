@@ -1686,6 +1686,20 @@ tlb_lookup(UINT32 laddr, int ucrw)
 #endif
 }
 
+UINT32 MEMCALL
+cpu_laddr2paddr_tlb(UINT32 laddr, int ucrw)
+{
+	struct tlb_entry *ep;
+
+	if (CPU_STAT_PAGING) {
+		ep = tlb_lookup(laddr, ucrw);
+		if (ep != NULL) {
+			return (ep->paddr & ~CPU_PAGE_MASK) | (laddr & CPU_PAGE_MASK);
+		}
+	}
+	return laddr & CPU_ADRSMASK;
+}
+
 static struct tlb_entry * MEMCALL
 tlb_update(UINT32 laddr, UINT entry, int bit)
 {

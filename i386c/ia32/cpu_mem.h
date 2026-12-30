@@ -48,6 +48,14 @@ void MEMCALL cpu_stack_pop_check(UINT16 s, descriptor_t *sdp, UINT32 sp, UINT le
 	SS_POP_CHECK1((sp), (len), CPU_SS_DESC.d)
 
 /*
+ * 80386SX: bus cycles, memory wait and prefetch queue
+ */
+extern UINT8 cpu_sxwait;
+extern UINT32 cpu_cbusaddr;
+void MEMCALL cpu_sx_datawait(UINT32 laddr, UINT leng, int write);
+void MEMCALL cpu_sx_prefetch(void);
+
+/*
  * virtual address function
  */
 void MEMCALL cpu_vmemorywrite_b(int idx, UINT32 offset, UINT8 value);
