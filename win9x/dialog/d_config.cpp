@@ -165,6 +165,10 @@ BOOL CConfigureDlg::OnInitDialog()
 	{
 		nModel = IDC_MODEL386M;
 	}
+	else if (!milstr_cmp(np2cfg.model, str_PC386P))
+	{
+		nModel = IDC_MODEL386P;
+	}
 	else if (!milstr_cmp(np2cfg.model, str_PC486P))
 	{
 		nModel = IDC_MODEL486P;
@@ -367,6 +371,10 @@ LPCTSTR CConfigureDlg::GetModel()
 	{
 		return str_PC386M;
 	}
+	if (IsDlgButtonChecked(IDC_MODEL386P) != BST_UNCHECKED)
+	{
+		return str_PC386P;
+	}
 	if (IsDlgButtonChecked(IDC_MODEL486P) != BST_UNCHECKED)
 	{
 		return str_PC486P;
@@ -380,7 +388,7 @@ LPCTSTR CConfigureDlg::GetModel()
 
 void CConfigureDlg::UpdateModel()
 {
-	const BOOL b386m = (IsDlgButtonChecked(IDC_MODEL386M) != BST_UNCHECKED);
+	const BOOL b386m = (IsDlgButtonChecked(IDC_MODEL386M) != BST_UNCHECKED) || (IsDlgButtonChecked(IDC_MODEL386P) != BST_UNCHECKED);
 	const BOOL b486p = (IsDlgButtonChecked(IDC_MODEL486P) != BST_UNCHECKED);
 	const UINT8 cNoLimit = (IsDlgButtonChecked(IDC_NOLIMIT) != BST_UNCHECKED) ? 1 : 0;
 	const LPCTSTR lpModel = GetModel();
@@ -1190,6 +1198,7 @@ BOOL CConfigureDlg::OnCommand(WPARAM wParam, LPARAM lParam)
 		case IDC_MODELVX:
 		case IDC_MODELEPSON:
 		case IDC_MODEL386M:
+		case IDC_MODEL386P:
 		case IDC_MODEL486P:
 		case IDC_NOLIMIT:
 			UpdateModel();

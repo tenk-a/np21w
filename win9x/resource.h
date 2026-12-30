@@ -85,6 +85,7 @@
 #define IDC_CBUSWAIT_R                  11191
 #define IDC_CBUSWAIT_W                  11192
 #define IDC_NOLIMIT                     11193
+#define IDC_MODEL386P                   11194
 #define IDC_CPU_TYPE                    11109
 #define IDC_SOUND_BUFFER                11110
 #define IDC_ALLOWRESIZE                 11111

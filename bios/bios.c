@@ -530,9 +530,9 @@ void bios_initialize(void) {
 #if defined(BIOS_SIMULATE)
 	CopyMemory(mem + BIOS_BASE, biosfd80, sizeof(biosfd80));
 	if (pccore.epson256) {
-		// EPSON machine ID (12h:PC-386M 30h:PC-486P)
+		// EPSON machine ID (12h:PC-386M 26h:PC-386P 30h:PC-486P)
 		STOREINTELWORD(mem + BIOS_BASE + 2, 0x2a27);
-		mem[BIOS_BASE + 4] = (pccore.epsonmdl == EPSONMDL_486P) ? 0x30 : 0x12;
+		mem[BIOS_BASE + 4] = (pccore.epsonmdl == EPSONMDL_486P) ? 0x30 : (pccore.epsonmdl == EPSONMDL_386P) ? 0x26 : 0x12;
 	}
 	if (!biosrom) {
 		lio_initialize();

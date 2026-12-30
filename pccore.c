@@ -301,7 +301,7 @@ UINT32 pccore_fixmultiple(const OEMCHAR *model, UINT32 multiple, UINT8 nolimit)
 	{
 		return multiple;
 	}
-	if (!milstr_cmp(model, str_PC386M))
+	if (!milstr_cmp(model, str_PC386M) || !milstr_cmp(model, str_PC386P))
 	{
 		return (multiple >= 8) ? 8 : (multiple >= 5) ? 5 : 3;
 	}
@@ -321,7 +321,7 @@ static void pccore_setwait(UINT vblank)
 	MEMWAIT_GRCG = nolimit ? 0 : np2cfg.wait[4 + vblank];
 #if defined(CPUCORE_IA32)
 	cpu_sxwait = nolimit ? 0 : (pccore.epsonmdl == EPSONMDL_486P) ? 2 : pccore.cpusx ? 1 : 0;
-	cpu_cbusaddr = (UINT32)(np2cfg.cbusaddr ? np2cfg.cbusaddr : (pccore.epsonmdl == EPSONMDL_486P) ? 2 : 1) << 20;
+	cpu_cbusaddr = (UINT32)(np2cfg.cbusaddr ? np2cfg.cbusaddr : (pccore.epsonmdl == EPSONMDL_386P || pccore.epsonmdl == EPSONMDL_486P) ? 2 : 1) << 20;
 #endif
 }
 
@@ -352,13 +352,17 @@ static void pccore_set(const NP2CFG *pConfig)
 		model = PCMODEL_EPSON | PCMODEL_VM;
 		epsonmdl = EPSONMDL_386M;
 	}
+	else if (!milstr_cmp(pConfig->model, str_PC386P)) {
+		model = PCMODEL_EPSON | PCMODEL_VM;
+		epsonmdl = EPSONMDL_386P;
+	}
 	else if (!milstr_cmp(pConfig->model, str_PC486P)) {
 		model = PCMODEL_EPSON | PCMODEL_VM;
 		epsonmdl = EPSONMDL_486P;
 	}
 	pccore.model = model;
 	pccore.epsonmdl = epsonmdl;
-	pccore.epson256 = (epsonmdl == EPSONMDL_386M || epsonmdl == EPSONMDL_486P) ? 1 : 0;
+	pccore.epson256 = (epsonmdl != EPSONMDL_NONE) ? 1 : 0;
 
 	if (np2cfg.baseclock >= ((PCBASECLOCK25 + PCBASECLOCK20) / 2))
 	{
@@ -370,7 +374,7 @@ static void pccore_set(const NP2CFG *pConfig)
 		pccore.baseclock = PCBASECLOCK20;			// 2.0MHz
 		pccore.cpumode = CPUMODE_8MHZ;
 	}
-	if (epsonmdl == EPSONMDL_386M)
+	if (epsonmdl == EPSONMDL_386M || epsonmdl == EPSONMDL_386P)
 	{
 		pccore.baseclock = PCBASECLOCK20;
 		pccore.cpumode = CPUMODE_8MHZ;
@@ -912,7 +916,7 @@ void pccore_reset(void) {
 		}
 		i386cpuid.cpu_brandid = np2cfg.cpu_brandid;
 	}
-	if (!milstr_cmp(np2cfg.model, str_PC386M)) {
+	if (!milstr_cmp(np2cfg.model, str_PC386M) || !milstr_cmp(np2cfg.model, str_PC386P)) {
 		i386cpuid.cpu_family = CPU_80386SX_FAMILY;
 		i386cpuid.cpu_model = CPU_80386SX_MODEL;
 		i386cpuid.cpu_stepping = CPU_80386SX_STEPPING;

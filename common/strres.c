@@ -63,6 +63,7 @@ const OEMCHAR str_VM[] = OEMTEXT("VM");
 const OEMCHAR str_VX[] = OEMTEXT("VX");
 const OEMCHAR str_EPSON[] = OEMTEXT("EPSON");
 const OEMCHAR str_PC386M[] = OEMTEXT("PC-386M");
+const OEMCHAR str_PC386P[] = OEMTEXT("PC-386P");
 const OEMCHAR str_PC486P[] = OEMTEXT("PC-486P");
 
 const OEMCHAR str_biosrom[] = OEMTEXT("bios.rom");
